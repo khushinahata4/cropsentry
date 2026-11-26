@@ -1,0 +1,2 @@
+Input_Date,Prediction_Date,Latest_Surface_Moisture,Previous_Surface_Moisture,Predicted_Next_Day_Surface_Moisture,Predicted_Moisture_Change,Spike_Probability,Experimental_Spike_Threshold,Experimental_Spike_Alert,Rainfall_Latest_Day_mm,Rainfall_Two_Day_Total_mm
+2026-11-14,2026-11-15,0.3302083333333333,0.3420000000000001,0.3212867713343757,-0.008921561998957606,0.024220071880008926,0.45,NO,0.0,0.08

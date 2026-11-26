@@ -1,0 +1,64 @@
+{
+    "selected_model": "Random Forest",
+    "training_records": 2801,
+    "validation_records": 400,
+    "testing_records": 801,
+    "feature_count": 22,
+    "features": [
+        "soil_moisture_0_7cm",
+        "soil_moisture_7_28cm",
+        "soil_moisture_28_100cm",
+        "soil_moisture_100_255cm",
+        "T2M",
+        "T2M_MAX",
+        "T2M_MIN",
+        "RH2M",
+        "WS2M",
+        "PRECTOTCORR",
+        "day_of_year_sin",
+        "day_of_year_cos",
+        "soil_moisture_lag_1",
+        "soil_moisture_lag_2",
+        "soil_moisture_lag_3",
+        "soil_moisture_lag_7",
+        "soil_moisture_lag_14",
+        "soil_moisture_mean_3d",
+        "soil_moisture_mean_7d",
+        "soil_moisture_mean_14d",
+        "rainfall_sum_3d",
+        "rainfall_sum_7d"
+    ],
+    "validation_results": {
+        "Random Forest": {
+            "MAE": 0.012899506133673619,
+            "RMSE": 0.019352496342585238,
+            "R2": 0.9379257266809742
+        },
+        "Extra Trees": {
+            "MAE": 0.013472122839455147,
+            "RMSE": 0.019841311685043668,
+            "R2": 0.9347503156744426
+        },
+        "Gradient Boosting": {
+            "MAE": 0.013219039149446013,
+            "RMSE": 0.020016010086301512,
+            "R2": 0.933596238904432
+        },
+        "Hist Gradient Boosting": {
+            "MAE": 0.013007149102487743,
+            "RMSE": 0.019126632808688503,
+            "R2": 0.9393662125742279
+        }
+    },
+    "test_results": {
+        "MAE": 0.03552067446147313,
+        "RMSE": 0.04810875870724797,
+        "R2": 0.8200139585362044
+    },
+    "persistence_baseline": {
+        "MAE": 0.016079483978360384,
+        "RMSE": 0.02825529685481511,
+        "R2": 0.9379144873797648
+    },
+    "beats_baseline": false
+}

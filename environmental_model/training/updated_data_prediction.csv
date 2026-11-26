@@ -1,0 +1,2 @@
+input_date,prediction_date,observed_surface_moisture,predicted_surface_moisture,latest_rainfall_mm,rainfall_2day_total_mm,surface_moisture_change_1day,data_source,model
+2026-11-14,2026-11-15,0.3302083333333333,0.3212867713343757,0.0,0.08,-0.011791666666666756,ERA5-Land reanalysis + NASA POWER daily weather,CropSentry final Random Forest - 14 features
