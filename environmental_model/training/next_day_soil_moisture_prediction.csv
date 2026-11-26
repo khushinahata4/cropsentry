@@ -1,0 +1,2 @@
+input_date,prediction_date,predicted_surface_moisture,last_observed_surface_moisture,previous_day_rainfall_mm,latest_day_rainfall_mm,two_day_rainfall_mm,one_day_moisture_change,data_source
+2025-12-31,2026-01-01,0.2696579454565496,0.2707916666666666,0.0,0.0,0.0,-0.001875000000000071,ERA5-Land reanalysis + NASA POWER

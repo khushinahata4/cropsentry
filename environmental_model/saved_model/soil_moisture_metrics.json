@@ -1,0 +1,30 @@
+{
+    "model": "Random Forest Regressor",
+    "target": "Next-day surface soil moisture (0-7 cm)",
+    "training_records": 3212,
+    "testing_records": 804,
+    "features": [
+        "soil_moisture_0_7cm",
+        "soil_moisture_7_28cm",
+        "soil_moisture_28_100cm",
+        "soil_moisture_100_255cm",
+        "T2M",
+        "T2M_MAX",
+        "T2M_MIN",
+        "RH2M",
+        "WS2M",
+        "PRECTOTCORR",
+        "day_of_year_sin",
+        "day_of_year_cos"
+    ],
+    "random_forest": {
+        "MAE": 0.035054805625965295,
+        "RMSE": 0.04765908429413387,
+        "R2": 0.8227107653251339
+    },
+    "persistence_baseline": {
+        "MAE": 0.01603746890547264,
+        "RMSE": 0.028204100003302156,
+        "R2": 0.9379108849946589
+    }
+}

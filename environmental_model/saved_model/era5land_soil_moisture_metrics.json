@@ -1,0 +1,53 @@
+{
+    "selected_model": "Random Forest",
+    "validation_results": [
+        {
+            "Model": "Random Forest",
+            "Validation_MAE": 0.011079705289852014,
+            "Validation_RMSE": 0.017707174537760103,
+            "Validation_R2": 0.9489204783714822
+        },
+        {
+            "Model": "Extra Trees",
+            "Validation_MAE": 0.011298332303023592,
+            "Validation_RMSE": 0.01732880648164953,
+            "Validation_R2": 0.95108009683259
+        },
+        {
+            "Model": "Gradient Boosting",
+            "Validation_MAE": 0.011657499290784348,
+            "Validation_RMSE": 0.018275497056160342,
+            "Validation_R2": 0.9455890034027469
+        },
+        {
+            "Model": "Hist Gradient Boosting",
+            "Validation_MAE": 0.012171654151619487,
+            "Validation_RMSE": 0.019084484062615353,
+            "Validation_R2": 0.9406652478969122
+        }
+    ],
+    "test_mae": 0.009220854384645896,
+    "test_rmse": 0.015362727025703396,
+    "test_r2": 0.968576698975833,
+    "baseline_mae": 0.011088982172470976,
+    "baseline_rmse": 0.01816745892986558,
+    "baseline_r2": 0.9560555986641257,
+    "beats_baseline": true,
+    "training_records": 2811,
+    "validation_records": 401,
+    "testing_records": 804,
+    "features": [
+        "soil_moisture_0_to_7cm (m\u00b3/m\u00b3)",
+        "soil_moisture_7_to_28cm (m\u00b3/m\u00b3)",
+        "soil_moisture_28_to_100cm (m\u00b3/m\u00b3)",
+        "soil_moisture_100_to_255cm (m\u00b3/m\u00b3)",
+        "T2M",
+        "T2M_MAX",
+        "T2M_MIN",
+        "RH2M",
+        "WS2M",
+        "PRECTOTCORR",
+        "day_of_year_sin",
+        "day_of_year_cos"
+    ]
+}
