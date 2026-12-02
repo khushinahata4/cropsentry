@@ -1,7 +1,7 @@
 from io import BytesIO
 from flask import Blueprint, request, jsonify, send_file
 from database import get_connection
-
+from ai_service import generate_advice
 
 import uuid
 from pathlib import Path
@@ -1577,5 +1577,68 @@ def get_crop_advice(crop_id):
 
     finally:
         connection.close()
+
+# ==========================================
+# CropSentry AI Agricultural Advisor
+# ==========================================
+
+@api.route("/api/ai-advisor/chat", methods=["POST"])
+def ai_advisor_chat():
+
+    data = request.get_json(silent=True) or {}
+
+    question = data.get("question", "").strip()
+    language = data.get("language", "English")
+
+    allowed_languages = ["English", "Hindi", "Kannada"]
+
+    if not question:
+        return jsonify({
+            "success": False,
+            "error": "Please enter your question"
+        }), 400
+
+    if language not in allowed_languages:
+        return jsonify({
+            "success": False,
+            "error": "Unsupported language"
+        }), 400
+
+    farm_context = data.get("farm_context", {})
+    history = data.get("history", [])
+
+    if not isinstance(farm_context, dict):
+        return jsonify({
+            "success": False,
+            "error": "Invalid farm context"
+        }), 400
+
+    if not isinstance(history, list):
+        return jsonify({
+            "success": False,
+            "error": "Invalid conversation history"
+        }), 400
+
+    try:
+        answer = generate_advice(
+            question=question,
+            language=language,
+            farm_context=farm_context,
+            history=history[-10:]
+        )
+
+        return jsonify({
+            "success": True,
+            "language": language,
+            "answer": answer
+        }), 200
+
+    except Exception:
+        return jsonify({
+            "success": False,
+            "error": "AI service is temporarily unavailable"
+        }), 500
+        
+        
 
 
