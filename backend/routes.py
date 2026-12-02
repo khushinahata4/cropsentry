@@ -1250,3 +1250,332 @@ def get_user_observations(user_id):
         })
 
     return jsonify(result), 200
+
+# API 29: Track crop recovery by comparing the latest two observations
+@api.route("/api/crops/<int:crop_id>/recovery", methods=["GET"])
+def get_crop_recovery(crop_id):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    try:
+        # Check whether the crop exists
+        cursor.execute(
+            "SELECT crop_id FROM crops WHERE crop_id = ?",
+            (crop_id,)
+        )
+
+        if cursor.fetchone() is None:
+            return jsonify({"error": "Crop not found"}), 404
+
+        # Get the latest two observations
+        cursor.execute("""
+            SELECT observation_id, observation_date,
+                   crop_condition, notes
+            FROM observations
+            WHERE crop_id = ?
+            ORDER BY observation_date DESC, observation_id DESC
+            LIMIT 2
+        """, (crop_id,))
+
+        observations = cursor.fetchall()
+
+        # Check whether enough observations are available
+        if len(observations) < 2:
+            return jsonify({
+                "crop_id": crop_id,
+                "trend": "insufficient_data",
+                "message": "At least two observations are required to track crop recovery."
+            }), 200
+
+        latest = observations[0]
+        previous = observations[1]
+
+        # Severity levels for supported crop conditions
+        severity = {
+            "healthy": 0,
+            "mild": 1,
+            "moderate": 2,
+            "severe": 3
+        }
+
+        latest_condition = (latest[2] or "").strip().lower()
+        previous_condition = (previous[2] or "").strip().lower()
+
+        # Compare only recognized conditions
+        if (latest_condition not in severity or
+                previous_condition not in severity):
+
+            trend = "unknown"
+            message = "Crop recovery trend cannot be determined from these condition labels."
+
+        elif severity[latest_condition] > severity[previous_condition]:
+            trend = "worsening"
+            message = "Crop condition has worsened compared with the previous observation."
+
+        elif severity[latest_condition] < severity[previous_condition]:
+            trend = "improving"
+            message = "Crop condition has improved compared with the previous observation."
+
+        else:
+            trend = "unchanged"
+            message = "Crop condition has remained unchanged."
+
+        return jsonify({
+            "crop_id": crop_id,
+            "trend": trend,
+            "message": message,
+            "latest_observation": {
+                "observation_id": latest[0],
+                "observation_date": latest[1],
+                "crop_condition": latest[2],
+                "notes": latest[3]
+            },
+            "previous_observation": {
+                "observation_id": previous[0],
+                "observation_date": previous[1],
+                "crop_condition": previous[2],
+                "notes": previous[3]
+            }
+        }), 200
+
+    finally:
+        connection.close()
+
+# API 30: Calculate overall farm health score
+@api.route("/api/farms/<int:farm_id>/health-score", methods=["GET"])
+def get_farm_health_score(farm_id):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    try:
+        # Check whether the farm exists
+        cursor.execute("""
+            SELECT farm_id, farm_name
+            FROM farms
+            WHERE farm_id = ?
+        """, (farm_id,))
+
+        farm = cursor.fetchone()
+
+        if farm is None:
+            return jsonify({"error": "Farm not found"}), 404
+
+        # Get all crops belonging to this farm
+        cursor.execute("""
+            SELECT crop_id, crop_name
+            FROM crops
+            WHERE farm_id = ?
+        """, (farm_id,))
+
+        crops = cursor.fetchall()
+
+        # Health score assigned to each crop condition
+        health_points = {
+            "healthy": 100,
+            "mild": 70,
+            "moderate": 40,
+            "severe": 10
+        }
+
+        counts = {
+            "healthy": 0,
+            "mild": 0,
+            "moderate": 0,
+            "severe": 0
+        }
+
+        crop_details = []
+        total_points = 0
+        assessed_crops = 0
+        crops_without_observations = 0
+        crops_with_unknown_condition = 0
+
+        # Check the latest observation of every crop
+        for crop in crops:
+
+            cursor.execute("""
+                SELECT observation_id, observation_date,
+                       crop_condition
+                FROM observations
+                WHERE crop_id = ?
+                ORDER BY observation_date DESC,
+                         observation_id DESC
+                LIMIT 1
+            """, (crop[0],))
+
+            observation = cursor.fetchone()
+
+            if observation is None:
+                crops_without_observations += 1
+
+                crop_details.append({
+                    "crop_id": crop[0],
+                    "crop_name": crop[1],
+                    "condition": "No observations",
+                    "health_score": None
+                })
+
+                continue
+
+            condition = (observation[2] or "").strip().lower()
+
+            if condition not in health_points:
+                crops_with_unknown_condition += 1
+
+                crop_details.append({
+                    "crop_id": crop[0],
+                    "crop_name": crop[1],
+                    "condition": observation[2],
+                    "health_score": None
+                })
+
+                continue
+
+            score = health_points[condition]
+
+            counts[condition] += 1
+            total_points += score
+            assessed_crops += 1
+
+            crop_details.append({
+                "crop_id": crop[0],
+                "crop_name": crop[1],
+                "condition": observation[2],
+                "health_score": score,
+                "observation_date": observation[1]
+            })
+
+        # Calculate overall farm health score
+        if assessed_crops == 0:
+            farm_score = None
+            health_status = "insufficient_data"
+
+        else:
+            farm_score = round(total_points / assessed_crops, 2)
+
+            if farm_score >= 85:
+                health_status = "Excellent"
+            elif farm_score >= 70:
+                health_status = "Good"
+            elif farm_score >= 40:
+                health_status = "Fair"
+            else:
+                health_status = "Poor"
+
+        return jsonify({
+            "farm_id": farm[0],
+            "farm_name": farm[1],
+            "total_crops": len(crops),
+            "assessed_crops": assessed_crops,
+            "crops_without_observations": crops_without_observations,
+            "crops_with_unknown_condition": crops_with_unknown_condition,
+            "health_counts": counts,
+            "farm_health_score": farm_score,
+            "health_status": health_status,
+            "crop_details": crop_details
+        }), 200
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        connection.close()
+
+# API 31: Smart Farmer Action Advisor
+@api.route("/api/crops/<int:crop_id>/advice", methods=["GET"])
+def get_crop_advice(crop_id):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    try:
+        # Check whether the crop exists
+        cursor.execute("""
+            SELECT crop_id, crop_name, variety
+            FROM crops
+            WHERE crop_id = ?
+        """, (crop_id,))
+
+        crop = cursor.fetchone()
+
+        if crop is None:
+            return jsonify({"error": "Crop not found"}), 404
+
+        # Get the latest observation
+        cursor.execute("""
+            SELECT observation_id, observation_date,
+                   crop_condition, notes
+            FROM observations
+            WHERE crop_id = ?
+            ORDER BY observation_date DESC,
+                     observation_id DESC
+            LIMIT 1
+        """, (crop_id,))
+
+        observation = cursor.fetchone()
+
+        if observation is None:
+            return jsonify({
+                "crop_id": crop[0],
+                "crop_name": crop[1],
+                "condition": "No observations",
+                "advice": [
+                    "Record a crop observation to receive suitable guidance.",
+                    "Inspect the leaves, stems, and soil regularly."
+                ]
+            }), 200
+
+        condition = (observation[2] or "").strip().lower()
+
+        recommendations = {
+            "healthy": [
+                "Continue regular watering based on soil moisture.",
+                "Monitor the crop regularly for early signs of disease.",
+                "Maintain proper spacing and field cleanliness."
+            ],
+            "mild": [
+                "Inspect affected leaves and identify visible symptoms.",
+                "Check soil moisture and avoid overwatering.",
+                "Monitor the crop closely for changes in the coming days."
+            ],
+            "moderate": [
+                "Inspect affected plants carefully and identify the spread of symptoms.",
+                "Remove severely affected plant parts where appropriate.",
+                "Seek advice from an agricultural expert about suitable treatment."
+            ],
+            "severe": [
+                "Inspect the affected crop immediately.",
+                "Avoid moving potentially infected plant material to healthy areas.",
+                "Contact an agricultural expert for diagnosis and treatment guidance."
+            ]
+        }
+
+        advice = recommendations.get(
+            condition,
+            [
+                "Record a clear observation of the crop condition.",
+                "Inspect the crop and consult an agricultural expert if symptoms are visible."
+            ]
+        )
+
+        return jsonify({
+            "crop_id": crop[0],
+            "crop_name": crop[1],
+            "variety": crop[2],
+            "observation_id": observation[0],
+            "observation_date": observation[1],
+            "condition": observation[2],
+            "notes": observation[3],
+            "recommendations": advice,
+            "advice_type": "rule_based"
+        }), 200
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        connection.close()
+
+
