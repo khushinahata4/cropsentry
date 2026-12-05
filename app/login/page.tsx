@@ -1,12 +1,14 @@
+import Link from "next/link";
+import { AccountForm } from "../components/account-form";
 
 export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#F8FAF5] px-5 py-12 text-[#183B2A]">
       <div className="w-full max-w-md">
-        <a href="/" className="mb-8 flex items-center justify-center gap-2 text-2xl font-bold">
+        <Link href="/" className="mb-8 flex items-center justify-center gap-2 text-2xl font-bold">
           <span className="rounded-xl bg-[#245C3A] p-2 text-white">🌿</span>
           Crop<span className="-ml-2 text-[#43834F]">Sentry</span>
-        </a>
+        </Link>
 
         <div className="rounded-3xl border border-[#E1E9DC] bg-white p-7 shadow-xl shadow-green-950/5 sm:p-9">
           <h1 className="text-3xl font-semibold">Welcome back</h1>
@@ -14,7 +16,7 @@ export default function LoginPage() {
             Log in to access your farm insights and crop monitoring dashboard.
           </p>
 
-          <form className="mt-8 space-y-5">
+          <AccountForm>
             <div>
               <label htmlFor="email" className="mb-2 block text-sm font-medium">
                 Email address
@@ -37,6 +39,7 @@ export default function LoginPage() {
               <input
                 id="password"
                 name="password"
+                maxLength={128}
                 type="password"
                 autoComplete="current-password"
                 placeholder="Enter your password"
@@ -51,18 +54,18 @@ export default function LoginPage() {
             >
               Log in
             </button>
-          </form>
+          </AccountForm>
 
           <p className="mt-6 text-center text-sm text-[#6B7A6D]">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <a href="/signup" className="font-semibold text-[#347347] hover:underline">
               Sign up
             </a>
           </p>
 
-          <a href="/" className="mt-5 block text-center text-sm text-[#6B7A6D] hover:underline">
+          <Link href="/" className="mt-5 block text-center text-sm text-[#6B7A6D] hover:underline">
             ← Back to home
-          </a>
+          </Link>
         </div>
       </div>
     </main>

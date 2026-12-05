@@ -1,0 +1,7 @@
+.venv/
+backend/
+disease_model/
+environmental_model/
+tests/
+
+inference/

@@ -15,6 +15,7 @@ Models:
 
 from pathlib import Path
 import json
+from functools import lru_cache
 import joblib
 import numpy as np
 import pandas as pd
@@ -75,6 +76,7 @@ FEATURES = [
 # LOAD TRAINED MODELS
 # ==================================================
 
+@lru_cache(maxsize=1)
 def load_environmental_models():
 
     required_files = [
@@ -127,7 +129,7 @@ def load_environmental_models():
         )
 
     threshold = float(
-        metadata.get("threshold", 0.45)
+        metadata.get("experimental_probability_threshold", 0.45)
     )
 
     if not 0 <= threshold <= 1:

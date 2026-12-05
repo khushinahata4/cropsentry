@@ -1,15 +1,17 @@
+import Link from "next/link";
+import { AccountForm } from "../components/account-form";
 
 export default function SignupPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#F8FAF5] px-5 py-12 text-[#183B2A]">
       <div className="w-full max-w-md">
-        <a
+        <Link
           href="/"
           className="mb-8 flex items-center justify-center gap-2 text-2xl font-bold"
         >
           <span className="rounded-xl bg-[#245C3A] p-2 text-white">🌿</span>
           Crop<span className="-ml-2 text-[#43834F]">Sentry</span>
-        </a>
+        </Link>
 
         <div className="rounded-3xl border border-[#E1E9DC] bg-white p-7 shadow-xl shadow-green-950/5 sm:p-9">
           <h1 className="text-3xl font-semibold">Create your account</h1>
@@ -17,7 +19,7 @@ export default function SignupPage() {
             Get started with smarter crop monitoring and farm insights.
           </p>
 
-          <form className="mt-8 space-y-5">
+          <AccountForm register>
             <div>
               <label htmlFor="name" className="mb-2 block text-sm font-medium">
                 Full name
@@ -55,6 +57,7 @@ export default function SignupPage() {
               <input
                 id="password"
                 name="password"
+                maxLength={128}
                 type="password"
                 autoComplete="new-password"
                 minLength={8}
@@ -70,7 +73,7 @@ export default function SignupPage() {
             >
               Create account
             </button>
-          </form>
+          </AccountForm>
 
           <p className="mt-6 text-center text-sm text-[#6B7A6D]">
             Already have an account?{" "}
@@ -82,12 +85,12 @@ export default function SignupPage() {
             </a>
           </p>
 
-          <a
+          <Link
             href="/"
             className="mt-5 block text-center text-sm text-[#6B7A6D] hover:underline"
           >
             ← Back to home
-          </a>
+          </Link>
         </div>
       </div>
     </main>

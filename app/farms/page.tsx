@@ -1,365 +1,187 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import { jsonRequest, workspaceRequest, WorkspaceError, type FarmDetails } from "../../lib/workspace";
+
+const cropList = [
+  "Rice",
+  "Wheat",
+  "Maize",
+  "Jowar",
+  "Bajra",
+  "Ragi",
+  "Barley",
+  "Cotton",
+  "Sugarcane",
+  "Soybean",
+  "Groundnut",
+  "Mustard",
+  "Chickpea (Gram)",
+  "Green Gram (Moong)",
+  "Black Gram (Urad)",
+  "Lentils",
+  "Peas",
+  "Sunflower",
+  "Sesame",
+  "Safflower",
+  "Castor",
+  "Jute",
+  "Tobacco",
+  "Potato",
+  "Tomato",
+  "Onion",
+  "Chilli",
+  "Mango",
+  "Banana",
+  "Coconut",
+  "Tea",
+  "Coffee",
+  "Rubber",
+  "Berseem",
+  "Napier Grass",
+  "Watermelon",
+  "Cucumber",
+  "Other",
+];
+
+const optionalFields = [
+  { name: "soilType", label: "Soil type", options: ["Clay", "Sandy", "Silty", "Loamy", "Black", "Red", "Alluvial", "Other"] },
+  { name: "growingSeason", label: "Growing season", options: ["Kharif", "Rabi", "Zaid", "Perennial", "Other"] },
+  { name: "intendedUse", label: "Intended use", options: ["Food crop", "Cash crop", "Fodder crop", "Oilseed", "Plantation", "Horticulture", "Other"] },
+];
+const input = "mt-2 w-full rounded-lg border border-[#bdcbb9] bg-white px-3 py-2.5 text-[#183B2A] focus-visible:outline-2 focus-visible:outline-[#245C3A]";
 
 export default function FarmsPage() {
-  const [farmName, setFarmName] = useState("");
-  const [location, setLocation] = useState("");
-  const [area, setArea] = useState("");
-  const [soilType, setSoilType] = useState("");
+  return <Suspense fallback={<p role="status" className="p-6">Loading form…</p>}><FarmRoute /></Suspense>;
+}
 
-  const [cropName, setCropName] = useState("");
-  const [growingSeason, setGrowingSeason] = useState("");
-  const [intendedUse, setIntendedUse] = useState("");
+function FarmRoute() {
+  const id = useSearchParams().get("edit");
+  return id === null ? <FarmEditor farm={null} /> : <EditFarm key={id} id={id} />;
+}
 
-  const [message, setMessage] = useState("");
-  const [submittedFarm, setSubmittedFarm] = useState<{
-    farmName: string;
-    location: string;
-    area: string;
-    soilType: string;
-    cropName: string;
-    growingSeason: string;
-    intendedUse: string;
-  } | null>(null);
+function EditFarm({ id }: { id: string }) {
+  const [target, setTarget] = useState<FarmDetails>();
+  const [loadError, setLoadError] = useState("");
+  const [loginPath, setLoginPath] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    workspaceRequest<FarmDetails>(`farms?farm=${encodeURIComponent(id)}`, { signal: controller.signal })
+      .then(setTarget)
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof WorkspaceError && error.status === 401 && /^\d{1,16}$/.test(id)) {
+          setLoginPath(`/login?next=farms&edit=${id}`);
+        }
+        setLoadError(error instanceof Error ? error.message : "Could not load the farm.");
+      });
+    return () => controller.abort();
+  }, [id]);
 
-  const cropList = [
-    "Rice",
-    "Wheat",
-    "Maize",
-    "Jowar",
-    "Bajra",
-    "Ragi",
-    "Barley",
-    "Cotton",
-    "Sugarcane",
-    "Soybean",
-    "Groundnut",
-    "Mustard",
-    "Chickpea (Gram)",
-    "Green Gram (Moong)",
-    "Black Gram (Urad)",
-    "Lentils",
-    "Peas",
-    "Sunflower",
-    "Sesame",
-    "Safflower",
-    "Castor",
-    "Jute",
-    "Tobacco",
-    "Potato",
-    "Tomato",
-    "Onion",
-    "Chilli",
-    "Mango",
-    "Banana",
-    "Coconut",
-    "Tea",
-    "Coffee",
-    "Rubber",
-    "Berseem",
-    "Napier Grass",
-    "Watermelon",
-    "Cucumber",
-    "Other",
-  ];
+  if (target === undefined) return (
+    <main className="min-h-screen bg-[#F6F8F3] px-5 py-9 text-[#183B2A]">
+      <div className="mx-auto max-w-2xl">
+        <Link href="/dashboard" className="text-sm font-semibold underline">Back to dashboard</Link>
+        {loadError ? <p role="alert" className="mt-4">{loadError}{" "}
+          {loginPath && <Link href={loginPath} className="underline">Log in</Link>}
+        </p> : <p role="status" className="mt-4">Loading form…</p>}
+      </div>
+    </main>
+  );
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setMessage("");
+  return <FarmEditor farm={target} />;
+}
 
-    const farmData = {
-      farmName: farmName.trim(),
-      location: location.trim(),
-      area,
-      soilType,
-      cropName,
-      growingSeason,
-      intendedUse,
-    };
+function selectValue(value: string | null | undefined, options: readonly string[]) {
+  if (!value) return "";
+  return options.find((option) => option.toLowerCase() === value.toLowerCase()) ?? value;
+}
 
-    setSubmittedFarm(farmData);
-    setMessage("Farm details validated successfully!");
-    console.log("CropSentry farm details:", farmData);
+function FarmEditor({ farm }: { farm: FarmDetails | null }) {
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [needLogin, setNeedLogin] = useState(false);
+
+  async function saveFarm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving.current) return;
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    saving.current = true;
+    setBusy(true);
+    setError("");
+    setNeedLogin(false);
+    try {
+      const data = jsonRequest({ ...fields, area: fields.area ? Number(fields.area) : null });
+      await workspaceRequest(farm ? `farms?farm=${farm.farm_id}` : "farms", {
+        ...data, method: farm ? "PATCH" : "POST",
+      });
+      window.location.replace("/dashboard");
+    } catch (failure) {
+      setNeedLogin(failure instanceof WorkspaceError && failure.status === 401);
+      setError(failure instanceof Error ? failure.message : "Could not save the farm.");
+      saving.current = false;
+      setBusy(false);
+    }
   }
 
-  const inputClass =
-    "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-100";
-
-  const labelClass = "mb-2 block text-sm font-medium text-gray-700";
-
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-4xl">
-        <div className="mb-8">
-          <a
-            href="/dashboard"
-            className="text-sm font-medium text-green-700 hover:text-green-800"
-          >
-            ← Back to Dashboard
-          </a>
+    <main className="min-h-screen bg-[#F6F8F3] px-5 py-9 text-[#183B2A]">
+      <div className="mx-auto max-w-2xl">
+        <Link href="/dashboard" className="text-sm font-semibold underline">Back to dashboard</Link>
+        <h1 className="mt-5 text-3xl font-semibold">{farm ? "Edit farm" : "Add a farm"}</h1>
+        {!farm && <p className="mt-2 text-[#506b58]">Enter a name and location. You can save a farm before you know what you’ll plant.</p>}
 
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-gray-900">
-            Add Your Farm
-          </h1>
-
-          <p className="mt-2 text-gray-600">
-            Enter your farm details and crop information for CropSentry.
-          </p>
-        </div>
-
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-8 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8"
-        >
-          {/* Farm Information */}
-          <section>
-            <h2 className="mb-5 text-xl font-semibold text-gray-900">
-              Farm Information
-            </h2>
-
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <div>
-                <label htmlFor="farmName" className={labelClass}>
-                  Farm Name
+        <form onSubmit={saveFarm} className="mt-6 rounded-2xl border border-[#E1E9DC] bg-white p-5 sm:p-7">
+          <fieldset disabled={busy} className="space-y-5">
+            <label className="block text-sm font-semibold">
+              Farm name
+              <input className={input} name="farmName" defaultValue={farm?.farm_name} maxLength={150} required />
+            </label>
+            <label className="block text-sm font-semibold">
+              Location
+              <input className={input} name="location" defaultValue={farm?.location} maxLength={150} required placeholder="Village, town, or district" />
+            </label>
+            <label className="block text-sm font-semibold">
+              Area in acres (optional)
+              <input className={input} name="area" defaultValue={farm?.area ?? ""} type="number" min="0.000001" max="1000000" step="any" />
+            </label>
+            <details open={Boolean(farm?.crop_name || farm?.soil_type || farm?.growing_season || farm?.intended_use)} className="rounded-xl border border-[#E1E9DC] p-4">
+              <summary className="cursor-pointer text-sm font-semibold">Crop and soil details (optional)</summary>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <label className="block text-sm font-semibold">
+                  Crop
+                  <select className={input} name="cropName" defaultValue={selectValue(farm?.crop_name, cropList)}>
+                    <option value="">Select crop</option>
+                    {farm?.crop_name && !cropList.includes(selectValue(farm.crop_name, cropList)) &&
+                      <option>{farm.crop_name}</option>}
+                    {cropList.map((crop) => <option key={crop}>{crop}</option>)}
+                  </select>
                 </label>
-                <input
-                  id="farmName"
-                  name="farmName"
-                  type="text"
-                  placeholder="Enter farm name"
-                  value={farmName}
-                  onChange={(e) => setFarmName(e.target.value)}
-                  className={inputClass}
-                  required
-                />
+                {optionalFields.map(({ name, label, options }) => {
+                  const saved = name === "soilType" ? farm?.soil_type : name === "growingSeason" ? farm?.growing_season : farm?.intended_use;
+                  const value = selectValue(saved, options);
+                  return <label className="block text-sm font-semibold" key={name}>
+                    {label}
+                    <select className={input} name={name} defaultValue={value}>
+                      <option value="">Select {label.toLowerCase()}</option>
+                      {value && !options.includes(value) && <option>{value}</option>}
+                      {options.map((option) => <option key={option}>{option}</option>)}
+                    </select>
+                  </label>;
+                })}
               </div>
-
-              <div>
-                <label htmlFor="location" className={labelClass}>
-                  Farm Location
-                </label>
-                <input
-                  id="location"
-                  name="location"
-                  type="text"
-                  placeholder="Village, district or state"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className={inputClass}
-                  required
-                />
-              </div>
-
-              <div>
-                <label htmlFor="area" className={labelClass}>
-                  Farm Area (acres)
-                </label>
-                <input
-                  id="area"
-                  name="area"
-                  type="number"
-                  min="0.01"
-                  step="any"
-                  placeholder="Enter farm area"
-                  value={area}
-                  onChange={(e) => setArea(e.target.value)}
-                  className={inputClass}
-                  required
-                />
-              </div>
-
-              <div>
-                <label htmlFor="soilType" className={labelClass}>
-                  Soil Type
-                </label>
-                <select
-                  id="soilType"
-                  name="soilType"
-                  value={soilType}
-                  onChange={(e) => setSoilType(e.target.value)}
-                  className={inputClass}
-                  required
-                >
-                  <option value="">Select soil type</option>
-                  <option value="clay">Clay</option>
-                  <option value="sandy">Sandy</option>
-                  <option value="silty">Silty</option>
-                  <option value="loamy">Loamy</option>
-                  <option value="black">Black Soil</option>
-                  <option value="red">Red Soil</option>
-                  <option value="alluvial">Alluvial Soil</option>
-                  <option value="other">Other / Unknown</option>
-                </select>
-              </div>
-            </div>
-          </section>
-
-          <div className="border-t border-gray-200" />
-
-          {/* Crop Information */}
-          <section>
-            <h2 className="mb-2 text-xl font-semibold text-gray-900">
-              Crop Information
-            </h2>
-
-            <p className="mb-5 text-sm text-gray-600">
-              Select the actual crop, its growing season and its intended use
-              separately.
-            </p>
-
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <div>
-                <label htmlFor="cropName" className={labelClass}>
-                  Crop Name
-                </label>
-                <select
-                  id="cropName"
-                  name="cropName"
-                  value={cropName}
-                  onChange={(e) => setCropName(e.target.value)}
-                  className={inputClass}
-                  required
-                >
-                  <option value="">Select crop</option>
-                  {cropList.map((crop) => (
-                    <option key={crop} value={crop}>
-                      {crop}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="growingSeason" className={labelClass}>
-                  Growing Season
-                </label>
-                <select
-                  id="growingSeason"
-                  name="growingSeason"
-                  value={growingSeason}
-                  onChange={(e) => setGrowingSeason(e.target.value)}
-                  className={inputClass}
-                  required
-                >
-                  <option value="">Select growing season</option>
-                  <option value="kharif">Kharif</option>
-                  <option value="rabi">Rabi</option>
-                  <option value="zaid">Zaid</option>
-                  <option value="perennial">Perennial</option>
-                  <option value="other">Other / Region-specific</option>
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label htmlFor="intendedUse" className={labelClass}>
-                  Intended Use / Crop Category
-                </label>
-                <select
-                  id="intendedUse"
-                  name="intendedUse"
-                  value={intendedUse}
-                  onChange={(e) => setIntendedUse(e.target.value)}
-                  className={inputClass}
-                  required
-                >
-                  <option value="">Select intended use</option>
-                  <option value="food crop">Food Crop</option>
-                  <option value="cash crop">Cash Crop</option>
-                  <option value="fodder crop">Fodder Crop</option>
-                  <option value="oilseed">Oilseed Crop</option>
-                  <option value="plantation">Plantation Crop</option>
-                  <option value="horticulture">Horticulture Crop</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-            </div>
-          </section>
-
-          {/* Submit */}
-          <div className="border-t border-gray-200 pt-6">
-            <button
-              type="submit"
-              className="w-full rounded-lg bg-green-700 px-6 py-3 font-semibold text-white transition hover:bg-green-800 focus:outline-none focus:ring-2 focus:ring-green-600 focus:ring-offset-2 sm:w-auto"
-            >
-              Save Farm Details
+            </details>
+            <button type="submit" className="rounded-xl bg-[#245C3A] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">
+              {busy ? "Saving…" : farm ? "Save changes" : "Save farm"}
             </button>
-
-            {message && (
-              <p
-                role="status"
-                className="mt-4 rounded-lg bg-green-50 p-3 text-sm font-medium text-green-800"
-              >
-                {message}
-              </p>
-            )}
-          </div>
+          </fieldset>
+          {error && <p role="alert" className="mt-4 text-sm text-red-700">
+            {error} {needLogin && <Link href={farm ? `/login?next=farms&edit=${farm.farm_id}` : "/login?next=farms"} className="underline">Log in</Link>}
+          </p>}
         </form>
-
-        {/* Submission Preview */}
-        {submittedFarm && (
-          <section className="mt-8 rounded-2xl border border-green-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-xl font-semibold text-gray-900">
-              Submitted Farm Details
-            </h2>
-
-            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <dt className="text-sm text-gray-500">Farm Name</dt>
-                <dd className="font-medium text-gray-900">
-                  {submittedFarm.farmName}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-sm text-gray-500">Location</dt>
-                <dd className="font-medium text-gray-900">
-                  {submittedFarm.location}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-sm text-gray-500">Area</dt>
-                <dd className="font-medium text-gray-900">
-                  {submittedFarm.area} acres
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-sm text-gray-500">Soil Type</dt>
-                <dd className="font-medium capitalize text-gray-900">
-                  {submittedFarm.soilType}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-sm text-gray-500">Crop Name</dt>
-                <dd className="font-medium text-gray-900">
-                  {submittedFarm.cropName}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-sm text-gray-500">Growing Season</dt>
-                <dd className="font-medium capitalize text-gray-900">
-                  {submittedFarm.growingSeason}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-sm text-gray-500">Intended Use</dt>
-                <dd className="font-medium capitalize text-gray-900">
-                  {submittedFarm.intendedUse}
-                </dd>
-              </div>
-            </dl>
-
-            <p className="mt-5 text-sm text-gray-500">
-              Preview only: these details are held in the current page state
-              and are not saved to a database yet.
-            </p>
-          </section>
-        )}
       </div>
     </main>
   );

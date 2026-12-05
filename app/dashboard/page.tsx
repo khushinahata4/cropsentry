@@ -1,159 +1,104 @@
+"use client";
 
-const stats = [
-  { label: "Total Farms", value: "0", icon: "🌾", note: "Add your first farm" },
-  { label: "Crop Records", value: "0", icon: "🌱", note: "Your saved crop data" },
-  { label: "Predictions", value: "0", icon: "🧠", note: "AI analysis history" },
-  { label: "Active Alerts", value: "0", icon: "🔔", note: "Farm notifications" },
-];
-
-const navigation = [
-  { label: "Dashboard", href: "/dashboard", icon: "▦" },
-  { label: "My Farms", href: "/farms", icon: "🌾" },
-  { label: "Crop Intelligence", href: "/crop-intelligence", icon: "✳" },
-  { label: "Analytics", href: "/analytics", icon: "▥" },
-  { label: "Reports", href: "/reports", icon: "▤" },
-  { label: "Profile", href: "/profile", icon: "◎" },
-];
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { workspaceRequest, WorkspaceError, type Workspace } from "../../lib/workspace";
 
 export default function DashboardPage() {
+  const [workspace, setWorkspace] = useState<Workspace>();
+  const [error, setError] = useState("");
+  const [signedOut, setSignedOut] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    workspaceRequest<Workspace>("farms", { signal: controller.signal })
+      .then(setWorkspace)
+      .catch((failure) => {
+        if (controller.signal.aborted) return;
+        if (failure instanceof WorkspaceError && failure.status === 401) setSignedOut(true);
+        else setError(failure instanceof Error ? failure.message : "Could not load your farms.");
+      });
+    return () => controller.abort();
+  }, []);
+
+  async function signOut() {
+    try {
+      await workspaceRequest("session", { method: "DELETE" });
+      setWorkspace(undefined);
+      window.location.replace("/login");
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not sign out.");
+    }
+  }
+
+  const card = "rounded-3xl border border-[#E1E9DC] bg-white p-5 shadow-xl shadow-green-950/5 sm:p-7";
+  const primary = "inline-flex items-center rounded-xl bg-[#245C3A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#19482D]";
+
   return (
-    <main className="min-h-screen bg-[#F6F8F3] text-[#183B2A] md:flex">
-      <aside className="flex w-full shrink-0 flex-col border-b border-[#E1E9DC] bg-white p-5 md:min-h-screen md:w-64 md:border-b-0 md:border-r">
-        <a href="/" className="flex items-center gap-2 text-xl font-bold">
-          <span className="rounded-xl bg-[#245C3A] p-2 text-white">🌿</span>
-          Crop<span className="-ml-2 text-[#43834F]">Sentry</span>
-        </a>
-
-        <p className="mb-3 mt-9 text-xs font-semibold uppercase tracking-widest text-[#8A9A8B]">
-          Workspace
-        </p>
-
-        <nav className="grid grid-cols-2 gap-2 md:grid-cols-1">
-          {navigation.map((item, index) => (
-            <a
-              key={item.label}
-              href={item.href}
-              className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition hover:bg-[#EDF3E9] ${
-                index === 0
-                  ? "bg-[#E8F1E3] text-[#245C3A]"
-                  : "text-[#667568]"
-              }`}
-            >
-              <span className="text-lg">{item.icon}</span>
-              {item.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="mt-6 rounded-2xl bg-[#F3F7EF] p-4 md:mt-auto">
-          <p className="font-semibold">Your farm journey</p>
-          <p className="mt-2 text-sm leading-6 text-[#6B7A6D]">
-            Add your farm details to begin exploring crop insights.
-          </p>
-          <a
-            href="/farms"
-            className="mt-4 inline-block rounded-lg bg-[#245C3A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#19482D]"
-          >
-            Add a farm →
-          </a>
+    <main className="min-h-screen bg-[#F8FAF5] px-5 py-10 text-[#183B2A] sm:py-12">
+      <div className="mx-auto max-w-xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
+            <span aria-hidden="true" className="rounded-xl bg-[#245C3A] p-2 text-white">🌿</span>
+            <span>Crop<span className="text-[#43834F]">Sentry</span></span>
+          </Link>
+          {workspace && <button type="button" onClick={() => void signOut()} className="text-sm font-medium text-[#347347] underline">Sign out</button>}
         </div>
-      </aside>
 
-      <section className="min-w-0 flex-1 px-5 py-7 sm:px-8 lg:px-10">
-        <header className="flex flex-col justify-between gap-4 border-b border-[#E2E9DE] pb-6 sm:flex-row sm:items-center">
-          <div>
-            <p className="text-sm text-[#758576]">Workspace / Overview</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-              Farm dashboard
-            </h1>
-            <p className="mt-2 text-sm text-[#6B7A6D]">
-              Welcome to your CropSentry workspace.
-            </p>
-          </div>
-
-          <a
-            href="/farms"
-            className="inline-flex items-center justify-center rounded-xl bg-[#245C3A] px-5 py-3 text-sm font-semibold text-white hover:bg-[#19482D]"
-          >
-            + Add farm
-          </a>
+        <header>
+          <h1 className="text-3xl font-semibold tracking-tight">Farm dashboard</h1>
+          {workspace && <p className="mt-2 text-sm text-[#5C6F60]">Welcome, {workspace.name}.</p>}
         </header>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {stats.map((stat) => (
-            <article
-              key={stat.label}
-              className="rounded-2xl border border-[#E2E9DE] bg-white p-5 shadow-sm"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-[#718072]">{stat.label}</p>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EDF4E8] text-xl">
-                  {stat.icon}
-                </span>
-              </div>
-              <p className="mt-5 text-3xl font-semibold">{stat.value}</p>
-              <p className="mt-2 text-xs text-[#819082]">{stat.note}</p>
-            </article>
+        <section aria-labelledby="farms-heading" className={card}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="farms-heading" className="text-xl font-semibold">Farms</h2>
+            {workspace && <Link href="/farms" className={primary}>Add a farm</Link>}
+          </div>
+          {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
+          {signedOut && <p className="mt-4 text-sm"><Link href="/login" className="font-semibold underline">Log in</Link> to view your farms, or <Link href="/signup" className="font-semibold underline">create an account</Link>.</p>}
+          {!workspace && !error && !signedOut && <p role="status" className="mt-4 text-sm">Loading your farms…</p>}
+          {workspace && (workspace.farms.length ? (
+            <ul className="mt-4 divide-y divide-[#E1E9DC] border-t border-[#E1E9DC]">
+              {workspace.farms.map((farm) => (
+                <li key={farm.farm_id} className="flex items-start justify-between gap-3 py-4 last:pb-0">
+                  <div className="min-w-0">
+                    <div className="flex items-baseline gap-2">
+                      {farm.updated_at && (
+                        <span role="img" aria-label="Updated farm" title="Updated farm" className="relative -top-px size-2 shrink-0 rounded-full bg-green-600" />
+                      )}
+                      <h3 className="break-words font-semibold">{farm.farm_name}</h3>
+                    </div>
+                    <p className="mt-1 break-words text-sm text-[#506b58]">{farm.location}{farm.area === null ? "" : ` · ${farm.area} acres`}</p>
+                    {farm.crops && <p className="mt-1 break-words text-sm text-[#506b58]">{farm.crops}</p>}
+                  </div>
+                  <Link href={`/farms?edit=${farm.farm_id}`} aria-label={`Edit ${farm.farm_name}`}
+                    className="shrink-0 rounded-lg border border-[#D7E3D6] px-3 py-1.5 text-sm font-semibold text-[#245C3A] hover:bg-[#EDF4EB]">
+                    Edit
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-4 text-sm text-[#506b58]">
+              <p>You haven’t saved a farm yet.</p>
+              <Link href="/farms" className="mt-2 inline-block font-semibold text-[#245C3A] underline">Add your first farm</Link>
+            </div>
           ))}
-        </div>
+        </section>
 
-        <div className="mt-8 grid gap-6 xl:grid-cols-3">
-          <section className="rounded-2xl border border-[#E2E9DE] bg-white p-6 xl:col-span-2">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold">Crop intelligence</h2>
-                <p className="mt-1 text-sm text-[#718072]">
-                  Your latest crop analysis will appear here.
-                </p>
-              </div>
-              <span className="rounded-full bg-[#F0F3ED] px-3 py-1.5 text-xs font-medium text-[#697869]">
-                Awaiting data
-              </span>
-            </div>
+        <section aria-labelledby="intelligence-heading" className={card}>
+          <h2 id="intelligence-heading" className="text-xl font-semibold">Crop Intelligence</h2>
+          <p className="mt-2 text-sm text-[#506b58]">Review a soil moisture forecast.</p>
+          <Link href="/crop-intelligence" className="mt-4 inline-block text-sm font-semibold text-[#245C3A] underline">Open Crop Intelligence</Link>
+        </section>
 
-            <div className="mt-6 flex min-h-52 flex-col items-center justify-center rounded-2xl border border-dashed border-[#D7E2D2] bg-[#FAFCF8] px-5 text-center">
-              <span className="text-4xl">🌿</span>
-              <h3 className="mt-4 font-semibold">Your crop insights start here</h3>
-              <p className="mt-2 max-w-md text-sm leading-6 text-[#718072]">
-                Add farm information first. Once the prediction service is
-                connected, its results can be displayed in this section.
-              </p>
-              <a
-                href="/farms"
-                className="mt-5 text-sm font-semibold text-[#347347] hover:underline"
-              >
-                Enter farm details →
-              </a>
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-[#E2E9DE] bg-white p-6">
-            <h2 className="text-lg font-semibold">Recent activity</h2>
-            <p className="mt-1 text-sm text-[#718072]">
-              Your latest actions
-            </p>
-
-            <div className="mt-6 rounded-xl bg-[#FAFCF8] p-5 text-center">
-              <span className="text-3xl">📋</span>
-              <p className="mt-3 text-sm font-medium">No activity yet</p>
-              <p className="mt-2 text-sm leading-6 text-[#718072]">
-                Farm entries and completed analyses will appear here.
-              </p>
-            </div>
-
-            <a
-              href="/farms"
-              className="mt-5 block text-center text-sm font-semibold text-[#347347] hover:underline"
-            >
-              Start with your first farm →
-            </a>
-          </section>
-        </div>
-
-        <footer className="mt-8 border-t border-[#E2E9DE] py-5 text-sm text-[#819082]">
-          CropSentry · Farm intelligence workspace
-        </footer>
-      </section>
+        <section aria-labelledby="ai-heading" className={card}>
+          <h2 id="ai-heading" className="text-xl font-semibold">CropSentry AI</h2>
+          <p className="mt-2 text-sm text-[#506b58]">Ask a farming question or upload a leaf photo.</p>
+          <Link href="/ask" className="mt-4 inline-block text-sm font-semibold text-[#245C3A] underline">Ask CropSentry</Link>
+        </section>
+      </div>
     </main>
   );
 }

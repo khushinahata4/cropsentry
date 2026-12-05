@@ -1,3 +1,4 @@
+import Link from "next/link";
 
 const features = [
   {
@@ -46,10 +47,10 @@ export default function Home() {
     <main className="min-h-screen bg-[#F8FAF5] text-[#183B2A]">
       <header className="border-b border-[#E5EBDD]">
         <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <a href="/" className="flex items-center gap-2 text-xl font-bold">
+          <Link href="/" className="flex items-center gap-2 text-xl font-bold">
             <span className="rounded-xl bg-[#245C3A] p-2 text-white">🌿</span>
             Crop<span className="-ml-2 text-[#43834F]">Sentry</span>
-          </a>
+          </Link>
 
           <div className="hidden items-center gap-7 text-sm text-[#587061] md:flex">
             <a href="#features" className="hover:text-green-800">
@@ -100,9 +101,15 @@ export default function Home() {
           </p>
 
           <div className="mt-9 flex flex-wrap gap-4">
+            <Link
+              href="/ask"
+              className="rounded-xl bg-[#245C3A] px-6 py-4 font-semibold text-white shadow-lg hover:bg-[#19482D]"
+            >
+              Ask CropSentry
+            </Link>
             <a
               href="/signup"
-              className="rounded-xl bg-[#245C3A] px-6 py-4 font-semibold text-white shadow-lg hover:bg-[#19482D]"
+              className="rounded-xl border border-[#D8E2D4] bg-white px-6 py-4 font-semibold hover:bg-[#EDF3E9]"
             >
               Explore CropSentry →
             </a>
@@ -245,9 +252,9 @@ export default function Home() {
 
       <footer className="border-t border-[#E5EBDD] bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-7 text-sm text-[#708071] sm:flex-row sm:justify-between">
-          <a href="/" className="font-bold text-[#245C3A]">
+          <Link href="/" className="font-bold text-[#245C3A]">
             CropSentry 🌿
-          </a>
+          </Link>
           <p>Helping farmers make more informed decisions.</p>
           <p>© 2026 CropSentry</p>
         </div>

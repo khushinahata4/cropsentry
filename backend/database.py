@@ -1,9 +1,10 @@
 
+import os
 import sqlite3
 from pathlib import Path
 
 # Database file location
-DB_PATH = Path(__file__).with_name("cropsentry.db")
+DB_PATH = Path(os.environ.get("CROPSENTRY_DB_PATH") or Path(__file__).with_name("cropsentry.db"))
 
 
 # Connect to database
@@ -18,6 +19,7 @@ def init_db():
 
     connection = get_connection()
     cursor = connection.cursor()
+    cursor.execute("BEGIN IMMEDIATE")
 
     # 1. Users table
     cursor.execute("""
@@ -43,6 +45,9 @@ def init_db():
         )
     """)
 
+    if not any(column[1] == "updated_at" for column in cursor.execute("PRAGMA table_info(farms)")):
+        cursor.execute("ALTER TABLE farms ADD COLUMN updated_at TEXT")
+
     # 3. Crops table
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS crops (
@@ -66,6 +71,21 @@ def init_db():
             notes TEXT,
             image_path TEXT,
             FOREIGN KEY (crop_id) REFERENCES crops(crop_id)
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS workspace_credentials (
+            user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+            password_hash TEXT NOT NULL
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS workspace_farm_details (
+            farm_id INTEGER PRIMARY KEY REFERENCES farms(farm_id) ON DELETE CASCADE,
+            soil_type TEXT NOT NULL,
+            growing_season TEXT NOT NULL,
+            intended_use TEXT NOT NULL
         )
     """)
 

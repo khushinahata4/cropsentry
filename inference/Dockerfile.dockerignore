@@ -1,0 +1,16 @@
+**
+!inference/
+!inference/Dockerfile
+!inference/requirements.txt
+!inference/__init__.py
+!inference/app.py
+!environmental_model/
+!environmental_model/predictor.py
+!environmental_model/saved_model/
+!environmental_model/saved_model/cropsentry_final_era5land_rf.pkl
+!environmental_model/saved_model/cropsentry_spike_classifier.pkl
+!environmental_model/saved_model/cropsentry_spike_classifier_metadata.json
+!disease_model/
+!disease_model/saved_model/
+!disease_model/saved_model/cropsentry_mobilenetv2.keras
+!disease_model/saved_model/class_names.json
